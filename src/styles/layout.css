@@ -1,0 +1,499 @@
+/* ==========================================================================
+   AMAC | Bolsa de Trabajo · layout.css
+   Estructura de la página: contenedores, encabezado y navegación, pie de
+   página y botón flotante de ayuda. Mobile-first: los estilos base son para
+   celular y las media queries (min-width) agregan cambios.
+
+   Puntos de quiebre usados aquí:
+     48em (768 px)  · tablet
+     64em (1024 px) · escritorio
+     80em (1280 px) · el menú deja de ser hamburguesa (con el logo de 471 px
+                      y el menú de Figma no cabe todo antes de este ancho)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Estructura general: el pie siempre queda al fondo
+   -------------------------------------------------------------------------- */
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  flex: 1 0 auto;
+}
+
+/* --------------------------------------------------------------------------
+   2. Contenedores
+   width: min(...) evita scroll horizontal en cualquier ancho y con zoom.
+   -------------------------------------------------------------------------- */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-8);
+  width: min(100% - 2 * var(--margen-pagina), var(--ancho-contenido));
+  margin-inline: auto;
+  padding-top: var(--espacio-8);
+  /* Espacio extra al final para que el botón flotante no tape lo último */
+  padding-bottom: calc(var(--tamano-fab) + var(--espacio-10));
+}
+
+/* Login y registro: columna angosta centrada */
+.page--narrow {
+  width: min(100% - 2 * var(--margen-pagina), var(--ancho-formulario));
+}
+
+.page__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-8);
+}
+
+@media (min-width: 64em) {
+  .page {
+    gap: var(--espacio-12);
+    padding-top: var(--espacio-12);
+  }
+
+  .page__content {
+    gap: var(--espacio-10);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. Encabezado de página (h1 + subtítulo)
+   -------------------------------------------------------------------------- */
+.page-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+}
+
+.page-intro__title {
+  color: var(--color-primario);
+}
+
+.page-intro__subtitle {
+  font-size: var(--texto-base);
+  color: var(--color-texto);
+}
+
+/* --------------------------------------------------------------------------
+   4. Encabezado del sitio
+   -------------------------------------------------------------------------- */
+.site-header {
+  position: relative;
+  z-index: var(--z-encabezado);
+  background-color: var(--color-primario);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-4);
+  width: min(100% - 2 * var(--margen-pagina), var(--ancho-pagina));
+  min-height: var(--alto-encabezado);
+  margin-inline: auto;
+}
+
+/* Sobre el azul marino el anillo naranja no se ve: se usa uno claro */
+.site-header :focus-visible,
+.site-footer :focus-visible {
+  outline-color: var(--color-foco-sobre-oscuro);
+}
+
+.site-header__brand {
+  display: flex;
+  align-items: center;
+  flex-shrink: 1;
+  min-width: 0;
+  min-height: var(--tactil-min);
+}
+
+.site-header__logo {
+  width: var(--ancho-logo);
+}
+
+/* Botón de menú (hamburguesa) */
+.site-header__toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 0.375rem;
+  width: var(--alto-boton);
+  height: var(--alto-boton);
+  padding: 0;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: var(--radio-md);
+}
+
+.site-header__toggle-bar {
+  display: block;
+  width: 1.75rem;
+  height: 3px;
+  background-color: var(--color-texto-inverso);
+  border-radius: 2px;
+  transition: transform var(--transicion-menu), opacity var(--transicion-menu);
+}
+
+.site-header__toggle[aria-expanded="true"] .site-header__toggle-bar:nth-child(1) {
+  transform: translateY(calc(0.375rem + 3px)) rotate(45deg);
+}
+
+.site-header__toggle[aria-expanded="true"] .site-header__toggle-bar:nth-child(2) {
+  opacity: 0;
+}
+
+.site-header__toggle[aria-expanded="true"] .site-header__toggle-bar:nth-child(3) {
+  transform: translateY(calc(-0.375rem - 3px)) rotate(-45deg);
+}
+
+/* Sin JavaScript no hay botón de menú: el menú se muestra siempre abierto */
+html:not(.js) .site-header__toggle {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   5. Navegación principal (celular: lista vertical bajo el encabezado)
+   -------------------------------------------------------------------------- */
+.site-nav {
+  background-color: var(--color-primario);
+}
+
+/* Con JavaScript, el menú móvil se despliega encima del contenido */
+.js .site-nav {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: var(--z-menu);
+  display: none;
+  box-shadow: 0 8px 12px rgb(0 0 0 / 0.25);
+}
+
+.js .site-nav--open {
+  display: block;
+}
+
+/* Sin JavaScript, el menú queda debajo del logo, dentro del encabezado */
+html:not(.js) .site-header__inner {
+  flex-wrap: wrap;
+}
+
+html:not(.js) .site-nav {
+  flex-basis: 100%;
+}
+
+.site-nav__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.site-nav__item {
+  border-top: var(--grosor-borde) solid var(--color-borde-oscuro);
+}
+
+.site-nav__link {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  width: 100%;
+  min-height: var(--tactil-min);
+  padding: var(--espacio-4) var(--margen-pagina);
+  font-size: var(--texto-xl);
+  font-weight: var(--peso-negrita);
+  line-height: var(--interlineado-titulos);
+  color: var(--color-texto-inverso);
+  text-align: left;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  list-style: none;            /* quita el triángulo del <summary> en Firefox */
+}
+
+.site-nav__link::-webkit-details-marker {
+  display: none;               /* y en Safari / Chrome */
+}
+
+.site-nav__link:hover,
+.site-nav__link[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.3em;
+}
+
+/* Submenú "Registro" (<details>, funciona sin JavaScript) */
+.site-nav__submenu[open] .site-nav__chevron {
+  transform: rotate(180deg);
+}
+
+.site-nav__chevron {
+  transition: transform var(--transicion);
+}
+
+.site-nav__sublist {
+  padding-bottom: var(--espacio-2);
+}
+
+.site-nav__sublink {
+  display: flex;
+  align-items: center;
+  min-height: var(--tactil-min);
+  padding: var(--espacio-2) var(--margen-pagina) var(--espacio-2) calc(var(--margen-pagina) + var(--espacio-6));
+  font-size: var(--texto-base);
+  font-weight: var(--peso-seminegrita);
+  color: var(--color-texto-inverso);
+  text-decoration: none;
+}
+
+.site-nav__sublink:hover {
+  text-decoration: underline;
+}
+
+/* --------------------------------------------------------------------------
+   6. Navegación en escritorio (80em / 1280 px en adelante)
+   -------------------------------------------------------------------------- */
+@media (min-width: 80em) {
+  .site-header__toggle,
+  .js .site-header__toggle {
+    display: none;
+  }
+
+  .site-nav,
+  .js .site-nav {
+    position: static;
+    display: block;
+    box-shadow: none;
+  }
+
+  html:not(.js) .site-header__inner {
+    flex-wrap: nowrap;
+  }
+
+  html:not(.js) .site-nav {
+    flex-basis: auto;
+  }
+
+  .site-nav__list {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--espacio-12);
+  }
+
+  .site-nav__item {
+    position: relative;
+    border-top: 0;
+  }
+
+  .site-nav__link {
+    width: auto;
+    padding: var(--espacio-2) 0;
+    white-space: nowrap;
+  }
+
+  /* El submenú se abre como tarjeta flotante */
+  .site-nav__sublist {
+    position: absolute;
+    top: calc(100% + var(--espacio-3));
+    right: 0;
+    min-width: 15rem;
+    padding: var(--espacio-2) 0;
+    background-color: var(--color-primario);
+    border-radius: var(--radio-md);
+    box-shadow: 0 8px 16px rgb(0 0 0 / 0.3);
+  }
+
+  .site-nav__sublink {
+    padding-inline: var(--espacio-5);
+  }
+}
+
+@media (min-width: 90em) {
+  .site-nav__list {
+    gap: var(--espacio-24);    /* 96 px, como en Figma */
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. Pie de página
+   -------------------------------------------------------------------------- */
+.site-footer {
+  flex-shrink: 0;
+  color: var(--color-texto-inverso);
+  background-color: var(--color-primario);
+}
+
+.site-footer__inner {
+  display: grid;
+  gap: var(--espacio-8);
+  width: min(100% - 2 * var(--margen-pagina), var(--ancho-pagina));
+  margin-inline: auto;
+  padding-block: var(--espacio-10);
+}
+
+.site-footer__title {
+  margin-bottom: var(--espacio-2);
+  font-size: var(--texto-base);
+  color: var(--color-texto-inverso);
+}
+
+.site-footer__text {
+  max-width: 32rem;
+}
+
+.site-footer__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.site-footer__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tactil-min);
+  color: var(--color-texto-inverso);
+}
+
+.site-footer__contact {
+  font-style: normal;          /* <address> viene en cursiva por defecto */
+}
+
+.site-footer__legal {
+  padding-top: var(--espacio-6);
+  font-size: var(--texto-sm);
+  border-top: var(--grosor-borde) solid var(--color-borde-oscuro);
+}
+
+@media (min-width: 48em) {
+  .site-footer__inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .site-footer__legal {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 64em) {
+  .site-footer__inner {
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   8. Botón flotante de ayuda / llamar a AMAC (RF-052)
+   Fijo en la esquina para que esté visible en todas las páginas.
+   -------------------------------------------------------------------------- */
+.help-fab {
+  position: fixed;
+  right: max(var(--margen-pagina), env(safe-area-inset-right));
+  bottom: max(var(--espacio-6), env(safe-area-inset-bottom));
+  z-index: var(--z-fab);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tamano-fab);
+  height: var(--tamano-fab);
+  color: var(--color-texto-inverso);
+  background-color: var(--color-accion);
+  border-radius: var(--radio-circulo);
+  box-shadow: var(--sombra-fab);
+  transition: background-color var(--transicion);
+}
+
+.help-fab:hover {
+  background-color: var(--color-accion-oscuro);
+}
+
+.help-fab:focus-visible {
+  outline-color: var(--color-primario);
+  outline-offset: 3px;
+}
+
+.help-fab__icon {
+  width: var(--tamano-icono-lg);
+  height: var(--tamano-icono-lg);
+}
+
+@media (min-width: 64em) {
+  .help-fab {
+    right: var(--espacio-8);
+    bottom: var(--espacio-8);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   9. Modo de colores forzados (Windows "Contraste alto")
+   El sistema reemplaza los colores; los elementos que solo usan fondo
+   (las barras del menú) se volverían invisibles sin esto.
+   -------------------------------------------------------------------------- */
+@media (forced-colors: active) {
+  .site-header__toggle-bar {
+    background-color: CanvasText;
+  }
+
+  .help-fab {
+    border: 2px solid ButtonText;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   10. Impresión
+   Útil para que el candidato imprima el detalle de una vacante o sus
+   solicitudes: se quita la navegación y se conserva el contenido.
+   -------------------------------------------------------------------------- */
+@media print {
+  .skip-link,
+  .site-header__toggle,
+  .site-nav,
+  .help,
+  .site-footer nav,
+  .back-link {
+    display: none !important;
+  }
+
+  body {
+    color: #000;
+    background: #fff;
+  }
+
+  /* El logo es blanco: se imprime con su fondo azul */
+  .site-header,
+  .site-footer {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .page {
+    width: 100%;
+    padding-block: var(--espacio-6);
+  }
+
+  .site-footer__inner {
+    padding-block: var(--espacio-4);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   11. Botón de alto contraste (pie de página)
+   -------------------------------------------------------------------------- */
+.contrast-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--tactil-min);
+  padding: var(--espacio-2) var(--espacio-4);
+  font-weight: var(--peso-seminegrita);
+  color: var(--color-texto-inverso);
+  background: transparent;
+  border: 2px solid var(--color-texto-inverso);
+  border-radius: var(--radio-md);
+}
+
+.contrast-toggle[aria-pressed="true"] {
+  color: var(--color-primario);
+  background-color: var(--color-texto-inverso);
+}
