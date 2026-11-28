@@ -32,6 +32,92 @@ Para correr el proyecto en un entorno local, siga estos pasos:
 El esquema SQL completo se encuentra en el archivo `supabase/esquema.sql`. 
 El proyecto cuenta con 3 tablas principales (`perfiles`, `vacantes`, `solicitudes`) con políticas de seguridad RLS (Row Level Security) activadas para restringir el acceso a los datos según el rol del usuario (candidato o empresa).
 
+### Diagrama (Schema Visualizer de Supabase)
+
+![Diagrama de la base de datos](docs/diagrama-bd.png)
+
+### Diagrama de relaciones (versión editable)
+
+```mermaid
+erDiagram
+    AUTH_USERS ||--|| PERFILES : "id (1 a 1)"
+    PERFILES ||--o{ VACANTES : "empresa_id publica"
+    PERFILES ||--o{ SOLICITUDES : "candidato_id envía"
+    VACANTES ||--o{ SOLICITUDES : "vacante_id recibe"
+
+    PERFILES {
+        uuid id PK
+        text rol "candidato | empresa | admin"
+        text nombre
+        text telefono
+        int edad
+        text colonia
+        text experiencia
+        text giro
+        boolean aprobado
+        timestamptz creado_en
+    }
+    VACANTES {
+        bigint id PK
+        uuid empresa_id FK
+        text titulo
+        numeric sueldo
+        text ubicacion
+        text horario
+        text categoria
+        text descripcion
+        text requisitos
+        text prestaciones
+        text telefono_contacto
+        text estado "activa | pausada | cerrada"
+        timestamptz creada_en
+    }
+    SOLICITUDES {
+        bigint id PK
+        bigint vacante_id FK
+        uuid candidato_id FK
+        text estatus
+        timestamptz creada_en
+    }
+```
+
+### Explicación de las tablas
+
+- **perfiles**: un registro por cada usuario de Supabase Auth. Guarda el rol, los datos personales y el campo `aprobado`, que AMAC cambia manualmente (RF-054). Un trigger (`crear_perfil`) lo crea automáticamente al registrarse.
+- **vacantes**: pertenecen a una empresa (`empresa_id`). El `estado` controla si aparecen en el listado público.
+- **solicitudes**: une a un candidato con una vacante. La restricción `unique (vacante_id, candidato_id)` impide postularse dos veces (RF-004).
+
+### Políticas RLS
+
+**perfiles**
+
+| Política | Qué hace y por qué |
+| --- | --- |
+| Cada quien ve su perfil | Un usuario solo puede leer su propio registro (`id = auth.uid()`). |
+| Todos ven los perfiles de empresas | Permite mostrar el nombre de la empresa en el listado de vacantes. |
+| La empresa ve a quien aplicó a sus vacantes | Una empresa solo ve los datos de candidatos que se postularon a sus vacantes (RF-022). |
+| Cada quien edita su perfil | Solo se puede actualizar el propio perfil. Además, `grant update` está limitado a nombre, teléfono, edad, colonia, experiencia y giro, así que nadie puede cambiarse el `rol` ni el campo `aprobado`. |
+
+**vacantes**
+
+| Política | Qué hace y por qué |
+| --- | --- |
+| Ver vacantes activas o las propias | El público solo ve vacantes `activa`. La empresa ve todas las suyas (pausadas y cerradas incluidas). |
+| El candidato sigue viendo las vacantes a las que aplicó | Aunque la empresa pause la vacante, el candidato la conserva en "Mis solicitudes" (RF-021). |
+| Solo empresas publican, a su nombre | El insert exige `empresa_id = auth.uid()` y rol `empresa`, así que un candidato no puede publicar ni hacerlo a nombre de otra empresa. |
+| La empresa edita sus vacantes | Solo puede pausar, reactivar o cerrar las vacantes propias. |
+
+**solicitudes**
+
+| Política | Qué hace y por qué |
+| --- | --- |
+| Candidato ve las suyas; empresa ve las de sus vacantes | Cada rol solo accede a las solicitudes que le corresponden. |
+| Solo candidatos aprobados se postulan | El insert exige que `candidato_aprobado()` sea verdadero, que el candidato sea quien está autenticado y que el estatus inicial sea `Enviada`. Si alguien hace el insert desde la consola sin estar aprobado, PostgreSQL lo rechaza. |
+| Candidato cancela si no está resuelta | Solo puede pasar a `Cancelada` solicitudes en `Enviada` o `En revisión`. No puede cancelar las `Aceptada` ni `Rechazada` (RF-006). |
+| Empresa cambia el estatus | Solo puede asignar `En revisión`, `Aceptada` o `Rechazada` en solicitudes de sus propias vacantes (RF-024). |
+
+> **Nota de seguridad:** las rutas protegidas de React solo esconden pantallas. La seguridad real está en estas políticas, porque aunque alguien manipule el navegador, PostgreSQL no entrega ni modifica datos ajenos.
+
 ## Cuentas de Prueba
 Para probar la plataforma en el entorno de producción, se pueden utilizar las siguientes cuentas:
 
