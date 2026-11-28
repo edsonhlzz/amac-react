@@ -10,7 +10,7 @@ Proyecto final para la materia OT2026-WEB. Aplicación web tipo SPA (Single Page
 - **Edson Hernández** - Desarrollo frontend, integración con Supabase, configuración de base de datos y despliegue en Vercel.
 - **Iker Tavera** - Diseño de la base de datos en Supabase, creación de las políticas de seguridad (RLS) y pruebas de funcionalidad.
 - **Josue Osorio 684419** - Desarrollo de componentes React, adaptación del diseño responsivo (CSS) y documentación del proyecto.
-- **Ricardo Rodriguez** - Pruebas de usuario, revisión de accesibilidad, corrección de errores y estructuración del README.
+- **Ricardo Rodriguez 683144** - Pruebas de usuario, revisión de accesibilidad, corrección de errores y estructuración del README.
 
 ## Tecnologías Utilizadas
 - React (con Vite)
