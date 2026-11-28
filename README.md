@@ -32,11 +32,11 @@ Para correr el proyecto en un entorno local, siga estos pasos:
 El esquema SQL completo se encuentra en el archivo `supabase/esquema.sql`. 
 El proyecto cuenta con 3 tablas principales (`perfiles`, `vacantes`, `solicitudes`) con políticas de seguridad RLS (Row Level Security) activadas para restringir el acceso a los datos según el rol del usuario (candidato o empresa).
 
-### Diagrama (Schema Visualizer de Supabase)
+### Diagrama
 
 ![Diagrama de la base de datos](docs/diagrama-bd.png)
 
-### Diagrama de relaciones (versión editable)
+### Diagrama de relaciones 
 
 ```mermaid
 erDiagram
