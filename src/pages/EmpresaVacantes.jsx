@@ -1,100 +1,80 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import Pagina from '../components/Pagina'
 
-const CLASE = {
-  'Enviada': 'status--review',
-  'En revisión': 'status--review',
-  'Aceptada': 'status--success',
-  'Rechazada': 'status--danger',
-  'Cancelada': 'status--danger',
-}
+const CLASE = { activa: 'status--success', pausada: 'status--review', cerrada: 'status--danger' }
 
-export default function SolicitudesRecibidas() {
+export default function EmpresaVacantes() {
   const { sesion } = useAuth()
-  const { vacanteId } = useParams()
   const [lista, setLista] = useState([])
   const [cargando, setCargando] = useState(true)
   const [mensaje, setMensaje] = useState('')
 
   const cargar = useCallback(async () => {
-    setCargando(true)
-    let consulta = supabase
-      .from('solicitudes')
-      .select('id, estatus, creada_en, vacante:vacantes!inner(id, titulo, empresa_id), candidato:perfiles(nombre, edad, colonia, experiencia)')
-      .eq('vacante.empresa_id', sesion.user.id)
-      .neq('estatus', 'Cancelada')
+    const { data } = await supabase
+      .from('vacantes')
+      .select('id, titulo, estado, creada_en, solicitudes(count)')
+      .eq('empresa_id', sesion.user.id)
       .order('creada_en', { ascending: false })
-
-    if (vacanteId) consulta = consulta.eq('vacante_id', vacanteId)
-
-    const { data, error } = await consulta
-    if (error) setMensaje('No se pudieron cargar las solicitudes.')
     setLista(data ?? [])
     setCargando(false)
-  }, [sesion.user.id, vacanteId])
+  }, [sesion.user.id])
 
   useEffect(() => { cargar() }, [cargar])
 
-  async function cambiarEstatus(s, estatus) {
-    const { error } = await supabase.from('solicitudes').update({ estatus }).eq('id', s.id)
-    setMensaje(error ? 'No se pudo actualizar el estatus.' : `Solicitud marcada como ${estatus}.`)
+  async function cambiarEstado(v, estado) {
+    if (estado === 'cerrada' && !window.confirm('¿Cerrar esta vacante? Ya no se podrá reactivar.')) return
+    const { error } = await supabase.from('vacantes').update({ estado }).eq('id', v.id)
+    setMensaje(error ? 'No se pudo actualizar la vacante.' : `La vacante quedó ${estado}.`)
     cargar()
   }
 
   return (
     <Pagina>
       <div className="page-intro">
-        <h1 className="page-intro__title">Solicitudes recibidas</h1>
-        <p className="page-intro__subtitle">Revisa y cambia el estatus de cada candidato.</p>
+        <h1 className="page-intro__title">Mis vacantes</h1>
+        <p className="page-intro__subtitle">Administra las vacantes que publicaste.</p>
       </div>
-      <Link className="btn btn--outline back-link" to="/empresa/vacantes">Volver a mis vacantes</Link>
+      <Link className="btn btn--accent back-link" to="/empresa/publicar">Publicar vacante</Link>
 
       {mensaje && <p role="status" className="info-note">{mensaje}</p>}
       {cargando && <p role="status">Cargando…</p>}
       {!cargando && lista.length === 0 && (
-        <div className="empty-state"><p className="empty-state__title">Aún no hay solicitudes</p></div>
+        <div className="empty-state"><p className="empty-state__title">Aún no has publicado vacantes</p></div>
       )}
 
       {lista.length > 0 && (
         <div className="panel">
           <table className="data-table">
-            <caption className="data-table__caption">Solicitudes de tus vacantes</caption>
+            <caption className="data-table__caption">Vacantes publicadas</caption>
             <thead className="data-table__head">
               <tr>
-                <th className="data-table__th" scope="col">Fecha</th>
                 <th className="data-table__th" scope="col">Vacante</th>
-                <th className="data-table__th" scope="col">Candidato</th>
-                <th className="data-table__th" scope="col">Datos</th>
-                <th className="data-table__th" scope="col">Estatus</th>
+                <th className="data-table__th" scope="col">Solicitudes</th>
+                <th className="data-table__th" scope="col">Estado</th>
                 <th className="data-table__th data-table__th--end" scope="col">Acciones</th>
               </tr>
             </thead>
             <tbody className="data-table__body">
-              {lista.map((s) => (
-                <tr key={s.id} className="data-table__row">
-                  <td className="data-table__cell" data-label="Fecha">{new Date(s.creada_en).toLocaleDateString('es-MX')}</td>
-                  <td className="data-table__cell" data-label="Vacante">{s.vacante?.titulo}</td>
-                  <td className="data-table__cell" data-label="Candidato">{s.candidato?.nombre}</td>
-                  <td className="data-table__cell" data-label="Datos">
-                    {s.candidato?.edad} años · {s.candidato?.colonia}
-                    {s.candidato?.experiencia && <><br /><small>{s.candidato.experiencia}</small></>}
-                  </td>
-                  <td className="data-table__cell data-table__cell--status" data-label="Estatus">
-                    <span className={`status ${CLASE[s.estatus]}`}>{s.estatus}</span>
+              {lista.map((v) => (
+                <tr key={v.id} className="data-table__row">
+                  <td className="data-table__cell" data-label="Vacante">{v.titulo}</td>
+                  <td className="data-table__cell" data-label="Solicitudes">{v.solicitudes?.[0]?.count ?? 0}</td>
+                  <td className="data-table__cell data-table__cell--status" data-label="Estado">
+                    <span className={`status ${CLASE[v.estado]}`}>{v.estado}</span>
                   </td>
                   <td className="data-table__cell data-table__cell--action">
                     <div className="data-table__actions">
-                      {s.estatus !== 'Aceptada' && (
-                        <button type="button" className="btn btn--outline" onClick={() => cambiarEstatus(s, 'En revisión')}>En revisión</button>
+                      {v.estado === 'activa' && (
+                        <button type="button" className="btn btn--outline" onClick={() => cambiarEstado(v, 'pausada')}>Pausar</button>
                       )}
-                      {s.estatus !== 'Aceptada' && (
-                        <button type="button" className="btn" onClick={() => cambiarEstatus(s, 'Aceptada')}>Aceptar</button>
+                      {v.estado === 'pausada' && (
+                        <button type="button" className="btn btn--success" onClick={() => cambiarEstado(v, 'activa')}>Reactivar</button>
                       )}
-                      {s.estatus !== 'Rechazada' && (
-                        <button type="button" className="btn btn--danger" onClick={() => cambiarEstatus(s, 'Rechazada')}>Rechazar</button>
+                      {v.estado !== 'cerrada' && (
+                        <button type="button" className="btn btn--danger" onClick={() => cambiarEstado(v, 'cerrada')}>Cerrar</button>
                       )}
                     </div>
                   </td>
